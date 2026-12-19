@@ -1,12 +1,12 @@
 import { z } from "zod";
 
 export const AskSchema = z.object({
-  query: z.string().min(1, "Query is required"),
+  query: z.string().trim().min(1, "Query is required").max(1000, "Query must be 1000 characters or fewer"),
 });
 
 export const FollowUpSchema = z.object({
   conversationId: z.string().uuid("Invalid conversation ID"),
-  query: z.string().min(1, "Query is required"),
+  query: z.string().trim().min(1, "Query is required").max(1000, "Query must be 1000 characters or fewer"),
 });
 
 export const PaginationSchema = z.object({

@@ -51,7 +51,7 @@ export function debounce<T extends (...args: any[]) => any>(
   func: T,
   delay: number
 ): (...args: Parameters<T>) => void {
-  let timeoutId: NodeJS.Timeout;
+  let timeoutId: ReturnType<typeof setTimeout>;
 
   return function debounced(...args: Parameters<T>) {
     clearTimeout(timeoutId);
@@ -233,8 +233,8 @@ export function deepClone<T>(obj: T): T {
 export function mergeObjects<T extends Record<string, any>>(
   ...objects: Partial<T>[]
 ): T {
-  return objects.reduce(
+  return objects.reduce<Record<string, any>>(
     (acc, obj) => ({ ...acc, ...obj }),
-    {} as T
-  );
+    {}
+  ) as T;
 }

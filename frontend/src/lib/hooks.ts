@@ -142,7 +142,7 @@ export function useAsync<T>(
  * Hook for previous value
  */
 export function usePrevious<T>(value: T): T | undefined {
-  const ref = useRef<T>();
+  const ref = useRef<T | undefined>(undefined);
 
   useEffect(() => {
     ref.current = value;
@@ -305,7 +305,7 @@ export function useCountdown(initialSeconds: number): {
   const [isActive, setIsActive] = useState(false);
 
   useEffect(() => {
-    let interval: NodeJS.Timeout;
+    let interval: ReturnType<typeof setInterval>;
 
     if (isActive && seconds > 0) {
       interval = setInterval(() => {

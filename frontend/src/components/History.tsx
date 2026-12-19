@@ -34,35 +34,31 @@ export default function History({
   }, []);
 
   return (
-    <div className="flex flex-col gap-2 mt-4 font-mono">
+    <div className="flex flex-col gap-0.5 font-mono">
       {loading ? (
-        <div className="px-4 py-2 text-xs text-cyber-600 animate-pulse">
-          Loading...
+        <div className="px-2 py-1.5 text-[11px] text-zinc-600">
+          Loading…
         </div>
       ) : conversations.length === 0 ? (
-        <div className="px-4 py-2 text-xs text-cyber-600 italic">
-          No history
+        <div className="px-2 py-1.5 text-[11px] text-zinc-600">
+          No searches yet
         </div>
       ) : (
-        <div className="space-y-1">
-          {conversations.map((conv) => (
-            <button
-              key={conv.id}
-              onClick={() => {
-                onSelect(conv.id);
-              }}
-              className={[
-                'w-full px-4 py-2 rounded-lg text-left transition-colors duration-150',
-                'text-xs font-medium tracking-wide truncate border',
-                activeId === conv.id
-                  ? 'bg-cyber-primary/10 text-cyber-primary border-cyber-primary/30'
-                  : 'text-cyber-400 hover:bg-cyber-800/50 hover:text-cyber-200 border-transparent',
-              ].join(' ')}
-            >
-              {conv.title}
-            </button>
-          ))}
-        </div>
+        conversations.map((conv) => (
+          <button
+            key={conv.id}
+            onClick={() => onSelect(conv.id)}
+            title={conv.title}
+            className={[
+              'w-full truncate rounded-md px-2 py-1.5 text-left text-xs transition-colors cursor-pointer',
+              activeId === conv.id
+                ? 'bg-white/[0.06] text-zinc-100'
+                : 'text-zinc-500 hover:bg-white/[0.03] hover:text-zinc-300',
+            ].join(' ')}
+          >
+            {conv.title || 'Untitled search'}
+          </button>
+        ))
       )}
     </div>
   );

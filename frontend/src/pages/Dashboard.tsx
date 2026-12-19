@@ -1,20 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '../utils/supabase';
-import { Sidebar } from '../components/layout/Sidebar';
 import History from '../components/History';
 import ChatInterface from '../components/ChatInterface';
 import type { User } from '@supabase/supabase-js';
 
 export default function Dashboard() {
   const [user, setUser] = useState<User | null>(null);
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const { id: activeConversationId } = useParams<{ id: string }>();
   const navigate = useNavigate();
 
   useEffect(() => {
     async function getInfo() {
-      const { data } = await supabase.auth.getUser();
-      setUser(data.user);
+      try {
+        const { data } = await supabase.auth.getUser();
+        setUser(data.user);
+      } finally {
+        setCheckingSession(false);
+      }
     }
     getInfo();
 
@@ -28,23 +33,39 @@ export default function Dashboard() {
   const handleLogout = async () => {
     await supabase.auth.signOut();
     setUser(null);
+    setSidebarOpen(false);
     navigate('/auth');
   };
 
+  const startNewSearch = () => {
+    setSidebarOpen(false);
+    navigate('/ask');
+  };
+
+  if (checkingSession) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#090909] font-mono text-xs text-zinc-600">
+        Checking session…
+      </div>
+    );
+  }
+
   if (!user) {
     return (
-      <div className="min-h-screen bg-cyber-950 flex items-center justify-center px-4 font-mono">
-        <div className="w-full max-w-sm flex flex-col items-center text-center">
-          <div className="w-12 h-12 rounded-lg bg-cyber-900 border border-cyber-800 flex items-center justify-center mb-8 shadow-elevated">
-            <span className="text-cyber-primary font-bold text-xl">{'>_'}</span>
+      <div className="flex min-h-dvh items-center justify-center bg-[#090909] px-4 font-mono text-zinc-100">
+        <div className="w-full max-w-sm">
+          <div className="mb-8 text-lg tracking-tight text-zinc-500">
+            ai<span className="text-zinc-100">Search</span>
           </div>
-          <h1 className="text-cyber-50 text-2xl font-bold tracking-tight mb-1">Access Required</h1>
-          <p className="text-cyber-400 text-sm tracking-widest uppercase mb-10">Please sign in to continue</p>
+          <h1 className="font-sans text-2xl font-medium tracking-tight text-zinc-100">Sign in to continue</h1>
+          <p className="mt-2 font-sans text-sm leading-relaxed text-zinc-400">
+            Search history lives with your account, so you need to be signed in to ask something.
+          </p>
           <button
             onClick={() => navigate('/auth')}
-            className="w-full py-3.5 rounded-md bg-cyber-primary hover:bg-cyber-primary-hover text-white font-bold tracking-widest uppercase transition-colors shadow-elevated"
+            className="mt-6 w-full rounded-lg bg-zinc-100 px-4 py-2.5 font-mono text-xs font-medium text-zinc-950 transition-colors hover:bg-white cursor-pointer"
           >
-            Sign in
+            Go to sign in
           </button>
         </div>
       </div>
@@ -52,67 +73,102 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="flex h-screen bg-cyber-950 text-cyber-50 font-mono">
-      {/* Sidebar */}
-      <Sidebar
-        onNewChat={() => navigate('/ask')}
-        items={[
-          {
-            label: 'Query',
-            value: 'chat',
-            icon: <span>◩</span>,
-            onClick: () => navigate('/ask')
-          },
-          {
-            label: 'Threads',
-            value: 'threads',
-            icon: <span>💬</span>,
-          },
-          {
-            label: 'Vault',
-            value: 'vault',
-            icon: <span>🗄️</span>,
-          }
-        ]}
-        activeItem={activeConversationId ? 'history' : 'chat'}
-        footer={
-          <div className="flex items-center gap-3 cursor-pointer" onClick={handleLogout}>
-            <div className="w-10 h-10 rounded-full bg-cyber-primary flex items-center justify-center text-sm font-bold text-white shadow-md">
-              {user.email?.[0].toUpperCase()}
-            </div>
-            <div className="flex-1 min-w-0">
-               <div className="text-sm font-bold text-white truncate">{user.user_metadata?.full_name || 'John Doe'}</div>
-               <div className="text-xs text-cyber-400 truncate">Pro Plan</div>
-            </div>
-          </div>
-        }
-      >
-        <History
-          activeId={activeConversationId}
-          onSelect={(id) => navigate(`/ask/${id}`)}
+    <div className="flex h-dvh bg-[#090909] font-mono text-zinc-100">
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-black/60 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
         />
-      </Sidebar>
+      )}
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col overflow-hidden relative bg-[#0a0a0a] lg:ml-64">
-        <main className="flex-1 overflow-hidden relative">
+      <aside
+        className={[
+          'fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-white/5 bg-[#0d0d0d]',
+          'transition-transform duration-200 lg:static lg:translate-x-0',
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full',
+        ].join(' ')}
+      >
+        <div className="flex h-14 items-center justify-between border-b border-white/5 px-4">
+          <button
+            onClick={startNewSearch}
+            className="text-lg tracking-tight text-zinc-500 cursor-pointer"
+          >
+            ai<span className="text-zinc-100">Search</span>
+          </button>
+          <button
+            onClick={() => setSidebarOpen(false)}
+            className="text-lg leading-none text-zinc-500 hover:text-zinc-200 lg:hidden cursor-pointer"
+            aria-label="Close sidebar"
+          >
+            ×
+          </button>
+        </div>
+
+        <div className="p-3">
+          <button
+            onClick={startNewSearch}
+            className="flex w-full items-center justify-between rounded-lg border border-white/10 px-3 py-2 text-xs text-zinc-300 transition-colors hover:border-white/20 hover:bg-white/[0.03] hover:text-zinc-100 cursor-pointer"
+          >
+            <span>New search</span>
+            <span className="text-zinc-500">+</span>
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-3 py-2">
+          <div className="mb-2 px-2 text-[10px] uppercase tracking-[0.18em] text-zinc-600">History</div>
+          <History
+            activeId={activeConversationId}
+            onSelect={(id) => {
+              navigate(`/ask/${id}`);
+              setSidebarOpen(false);
+            }}
+          />
+        </div>
+
+        <div className="border-t border-white/5 p-4">
+          <div className="truncate text-xs text-zinc-300">
+            {user.user_metadata?.full_name || user.email}
+          </div>
+          {user.user_metadata?.full_name && (
+            <div className="mt-0.5 truncate text-[11px] text-zinc-600">{user.email}</div>
+          )}
+          <button
+            onClick={handleLogout}
+            className="mt-3 text-[11px] text-zinc-500 transition-colors hover:text-zinc-200 cursor-pointer"
+          >
+            Sign out →
+          </button>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-12 items-center justify-between border-b border-white/5 px-4 lg:hidden">
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="text-zinc-400 hover:text-zinc-100 cursor-pointer"
+            aria-label="Open sidebar"
+          >
+            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+          <span className="text-base text-zinc-500">
+            ai<span className="text-zinc-100">Search</span>
+          </span>
+          <button
+            onClick={startNewSearch}
+            className="text-[11px] text-zinc-500 hover:text-zinc-200 cursor-pointer"
+          >
+            New
+          </button>
+        </header>
+
+        <main className="min-h-0 flex-1 overflow-hidden">
           <ChatInterface
             conversationId={activeConversationId}
             onConversationStarted={(id) => navigate(`/ask/${id}`)}
           />
         </main>
-
-        {/* Global Footer */}
-        <footer className="h-10 border-t border-[#222] bg-[#0a0a0a]/90 backdrop-blur-md flex items-center justify-between px-6 text-[10px] text-cyber-500 tracking-wider">
-           <div className="flex gap-4">
-              <span className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-success block"></span> System: Operational</span>
-              <span>Latency: 42ms</span>
-           </div>
-           <div className="flex gap-4 hidden sm:flex">
-              <span className="hover:text-cyber-300 cursor-pointer">Keyboard Shortcuts</span>
-              <span className="hover:text-cyber-300 cursor-pointer">API Docs</span>
-           </div>
-        </footer>
       </div>
     </div>
   );

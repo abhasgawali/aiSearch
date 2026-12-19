@@ -60,13 +60,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
                 </svg>
              </div>
-             <span className="text-xl font-bold tracking-tight text-white">aiSearch</span>
+             <span className="text-xl font-bold tracking-tight text-zinc-500">ai<span className="text-white">Search</span></span>
           </div>
 
           <div className="px-4 mb-8">
             <button 
               onClick={onNewChat}
-              className="w-full flex items-center justify-center gap-2 py-3 rounded-lg bg-cyber-primary hover:bg-cyber-primary-hover text-white text-sm font-bold transition-all shadow-lg active:scale-95"
+              className="w-full flex items-center justify-center gap-2 py-3 rounded-lg bg-cyber-primary hover:bg-cyber-primary-hover text-zinc-950 text-sm font-bold transition-all active:scale-95"
             >
               <span className="text-lg">+</span>
               New Chat

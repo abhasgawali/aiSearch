@@ -1,98 +1,92 @@
 import { useState, useEffect } from 'react';
-import { SearchIcon , GoogleIcon ,GitHubIcon } from '../components/svgs/AuthIcons';
+import { GoogleIcon, GitHubIcon } from '../components/svgs/AuthIcons';
 import { supabase } from '../utils/supabase';
-import { Button } from '../components/ui/Button';
 import { useNavigate } from 'react-router';
-import { useToast } from '../lib/ToastContext';
 
 export default function Auth() {
-    const navigate = useNavigate()
-    const { addToast } = useToast();
-    const [mode, setMode] = useState<'signin' | 'signup'>('signin');
-    const [loading, setLoading] = useState(false);
-    const isSignUp = mode === 'signup';
+  const navigate = useNavigate();
+  const [loadingProvider, setLoadingProvider] = useState<'google' | 'github' | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-    useEffect(() => {
+  useEffect(() => {
     const { data: authListener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (session?.user) {
-        addToast('Successfully signed in!', 'success');
         navigate('/ask');
       }
     });
 
-      return () => {
-        authListener.subscription.unsubscribe();
-      };
-    }, [navigate, addToast]);
+    return () => {
+      authListener.subscription.unsubscribe();
+    };
+  }, [navigate]);
 
-    async function login(provider: "github" | "google" ) {
-      setLoading(true);
-      const { error } = await supabase.auth.signInWithOAuth({
-          provider,
-          options: {
-              redirectTo: window.location.origin + '/ask'
-          }
-      })
-      if(error){
-          addToast(`Failed to sign in with ${provider}: ${error.message}`, 'error');
-      }
-      setLoading(false);
+  async function login(provider: 'github' | 'google') {
+    setLoadingProvider(provider);
+    setErrorMessage(null);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: {
+        redirectTo: window.location.origin + '/ask',
+      },
+    });
+    if (error) {
+      setErrorMessage(error.message);
+      setLoadingProvider(null);
     }
+  }
 
   return (
-    <div className="min-h-screen bg-cyber-950 flex items-center justify-center px-4 font-mono">
-      <div className="w-full max-w-sm flex flex-col items-center">
-
-        {/* Logo */}
-        <div className="w-12 h-12 rounded-lg bg-cyber-900 border border-cyber-800 flex items-center justify-center mb-8 shadow-elevated">
-          <span className="text-cyber-primary font-bold text-xl">{'>_'}</span>
+    <div className="flex min-h-dvh items-center justify-center bg-[#090909] px-4 font-mono text-zinc-100">
+      <div className="w-full max-w-sm">
+        <div className="mb-10 text-lg tracking-tight text-zinc-500">
+          ai<span className="text-zinc-100">Search</span>
         </div>
 
-        {/* Heading */}
-        <h1 className="text-cyber-50 text-2xl font-bold tracking-tight text-center mb-1">
-          {isSignUp ? 'Create an account' : 'Welcome back'}
+        <h1 className="font-sans text-2xl font-medium tracking-tight text-zinc-100">
+          Sign in to search
         </h1>
-        <p className="text-cyber-400 text-sm tracking-wider uppercase text-center mb-10">
-          {isSignUp ? 'Start searching smarter' : 'Sign in to continue'}
+        <p className="mt-2 font-sans text-sm leading-relaxed text-zinc-400">
+          GitHub or Google only. No passwords.
         </p>
 
-        {/* OAuth Buttons */}
-        <div className="w-full flex flex-col gap-3">
-          <Button onClick={()=>login("google")} className="w-full flex items-center justify-center gap-3 py-3.5 rounded-md bg-cyber-primary hover:bg-cyber-primary-hover border border-cyber-primary text-white font-bold tracking-widest uppercase transition-colors duration-200 shadow-elevated" isLoading={loading} disabled={loading}>
-            <GoogleIcon />
-            {isSignUp ? 'Sign up with Google' : 'Sign in with Google'}
-          </Button>
+        {errorMessage && (
+          <div className="mt-5 rounded-lg border border-red-400/20 bg-red-400/[0.04] px-3.5 py-2.5 font-sans text-[13px] leading-relaxed text-red-200/80">
+            {errorMessage}
+          </div>
+        )}
 
-          <Button variant='secondary' onClick={()=>login("github")} className="w-full flex items-center justify-center gap-3 py-3.5 rounded-md bg-cyber-900 hover:bg-cyber-800 border border-cyber-700 text-cyber-50 font-bold tracking-widest uppercase transition-colors duration-200" isLoading={loading} disabled={loading}>
-            <GitHubIcon />
-            {isSignUp ? 'Sign up with GitHub' : 'Sign in with GitHub'}
-          </Button>
-        </div>
-
-        {/* Divider */}
-        <div className="w-full flex items-center gap-4 my-8">
-          <div className="flex-1 h-px bg-cyber-800" />
-          <span className="text-xs text-cyber-500 tracking-widest uppercase">or</span>
-          <div className="flex-1 h-px bg-cyber-800" />
-        </div>
-
-        {/* Toggle mode */}
-        <p className="text-sm text-cyber-400 tracking-wide text-center">
-          {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
-          <Button variant='ghost'
-            onClick={() => setMode(isSignUp ? 'signin' : 'signup')}
-            className="text-cyber-primary hover:text-cyber-primary-light font-semibold underline underline-offset-2 transition-colors duration-150"
+        <div className="mt-7 flex flex-col gap-2.5">
+          <button
+            onClick={() => login('github')}
+            disabled={loadingProvider !== null}
+            className="flex w-full items-center justify-between rounded-lg border border-white/10 bg-white/[0.04] px-4 py-3 font-mono text-xs text-zinc-100 transition-colors hover:border-white/20 hover:bg-white/[0.07] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
           >
-            {isSignUp ? 'Sign in' : 'Sign up'}
-          </Button>
-        </p>
+            <span className="flex items-center gap-3">
+              <GitHubIcon />
+              Continue with GitHub
+            </span>
+            <span className="text-zinc-500">
+              {loadingProvider === 'github' ? 'Redirecting…' : '→'}
+            </span>
+          </button>
 
-        {/* Legal */}
-        <p className="text-xs text-cyber-500 leading-relaxed tracking-wide text-center mt-8">
-          By continuing, you agree to our{' '}
-          <span className="text-cyber-400 hover:text-cyber-200 cursor-pointer transition-colors duration-150">Terms of Service</span>
-          {' '}and{' '}
-          <span className="text-cyber-400 hover:text-cyber-200 cursor-pointer transition-colors duration-150">Privacy Policy</span>
+          <button
+            onClick={() => login('google')}
+            disabled={loadingProvider !== null}
+            className="flex w-full items-center justify-between rounded-lg border border-white/10 bg-white/[0.04] px-4 py-3 font-mono text-xs text-zinc-100 transition-colors hover:border-white/20 hover:bg-white/[0.07] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+          >
+            <span className="flex items-center gap-3">
+              <GoogleIcon />
+              Continue with Google
+            </span>
+            <span className="text-zinc-500">
+              {loadingProvider === 'google' ? 'Redirecting…' : '→'}
+            </span>
+          </button>
+        </div>
+
+        <p className="mt-8 font-sans text-[12px] leading-relaxed text-zinc-600">
+          Free tier: expect modest rate limits and slower answers. Don’t paste secrets or private data into queries.
         </p>
       </div>
     </div>

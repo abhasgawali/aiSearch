@@ -11,7 +11,6 @@ import {
   Badge,
   LoadingSpinner,
   Avatar,
-  Toast,
   ToastContainer,
   BarChart,
   Modal,
@@ -25,7 +24,7 @@ import {
 export const ComponentShowcase: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [toasts, setToasts] = useState<Array<{ id: string; message: string; type: 'success' | 'error' | 'info' | 'warning' }>>([]);
-  const [activeTab, setActiveTab] = useState('buttons');
+  const [, setActiveTab] = useState('buttons');
 
   const addToast = (message: string, type: 'success' | 'error' | 'info' | 'warning' = 'info') => {
     const id = Math.random().toString();
@@ -373,7 +372,7 @@ export const ComponentShowcase: React.FC = () => {
                               { divider: true, label: '', value: '' },
                               { label: 'Delete', value: 'delete' },
                             ]}
-                            onSelect={(value) =>
+                            onSelect={(value: string) =>
                               addToast(`Selected: ${value}`, 'info')
                             }
                           />
@@ -383,7 +382,7 @@ export const ComponentShowcase: React.FC = () => {
                   ),
                 },
               ]}
-              onChange={(value) => setActiveTab(value)}
+              onChange={(value: string) => setActiveTab(value)}
             />
           </Container>
         </main>
